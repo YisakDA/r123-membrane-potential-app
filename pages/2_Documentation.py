@@ -7,7 +7,11 @@ output format, validation rules, limitations, and troubleshooting.
 
 import streamlit as st
 
+from src.theme import apply_theme
+
 st.set_page_config(page_title="Documentation", page_icon="📖", layout="wide")
+
+apply_theme()
 
 st.title("Documentation")
 

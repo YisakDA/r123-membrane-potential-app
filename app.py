@@ -8,11 +8,15 @@ About) live in the pages/ folder and are auto-detected by Streamlit.
 
 import streamlit as st
 
+from src.theme import apply_theme
+
 st.set_page_config(
     page_title="R123 Membrane Potential Converter",
     page_icon="🔬",
     layout="wide",
 )
+
+apply_theme()
 
 st.title("R123 → Mitochondrial Membrane Potential")
 

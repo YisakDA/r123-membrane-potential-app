@@ -6,7 +6,11 @@ About page: researcher, lab, and citation information.
 
 import streamlit as st
 
+from src.theme import apply_theme
+
 st.set_page_config(page_title="About", page_icon="ℹ️", layout="wide")
+
+apply_theme()
 
 st.title("About")
 

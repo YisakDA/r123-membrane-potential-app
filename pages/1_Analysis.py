@@ -8,12 +8,15 @@ and (in a later phase) run the membrane-potential conversion model.
 import streamlit as st
 import plotly.graph_objects as go
 
+from src.theme import apply_theme
 from src.data_loader import load_time_intensity_data
 from src.validation import validate_time_intensity
 from src.membrane_model import convert_intensity_to_membrane_potential
 from src.export import build_excel_export, build_csv_export
 
 st.set_page_config(page_title="Analysis", page_icon="🔬", layout="wide")
+
+apply_theme()
 
 st.title("Analysis")
 
