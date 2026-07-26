@@ -20,16 +20,12 @@ st.markdown(
     ## Purpose
 
     This tool converts measured Rhodamine-123 (R123) fluorescence intensity
-    into calculated mitochondrial membrane potential (ΔΨm, in mV), using the
-    intensity model described in Huang et al., *Ann Biomed Eng.* 2007;
-    35(7):1276-1285 (heart-tissue-fit parameters). For each measured intensity
-    value, the model solves a constrained nonlinear optimization problem for
-    the dye concentration outside the mitochondria and the membrane potential
-    that best reproduce that measurement.
+    into calculated mitochondrial membrane potential (ΔΨm, in mV). For each 
+    measured intensity value, the model solves a constrained nonlinear optimization 
+    problem for the dye concentration outside the mitochondria and the membrane 
+    potential that best reproduce that measurement.
 
-    This is a direct translation of the lab's original MATLAB implementation
-    (`Driver.m` / `r2fi.m`) - the equations, constants, and bounds are
-    preserved exactly from that source.
+
 
     ---
 
