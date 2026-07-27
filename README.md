@@ -1,7 +1,7 @@
 # R123 Membrane Potential Converter
 
 A web application that converts Rhodamine-123 (R123) fluorescence intensity
-measurements into calculated mitochondrial membrane potential (ΔΨm), using
+measurements into calculated mitochondrial membrane potential (ΔΨ), using
 the intensity model described in Huang et al., *Annals of Biomedical
 Engineering* 35.7 (2007): 1276-1285.
 

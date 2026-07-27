@@ -1,152 +1,174 @@
-"""
-pages/2_Documentation.py
-
-Documentation page: explains the tool's purpose, input requirements,
-output format, validation rules, limitations, and troubleshooting.
-"""
+"""Scientific and practical documentation for the converter."""
 
 import streamlit as st
 
 from src.theme import apply_theme
+from src.ui_components import footer, info_card, page_header, section_intro
 
-st.set_page_config(page_title="Documentation", page_icon="📖", layout="wide")
+st.set_page_config(
+    page_title="Documentation | R123 Converter",
+    page_icon="📖",
+    layout="wide",
+    initial_sidebar_state="expanded",
+)
 
 apply_theme()
 
-st.title("Documentation")
+page_header(
+    "Documentation",
+    "Understand the data, model workflow, and limitations",
+    "Use this reference to prepare an input workbook, interpret validation messages, understand the output structure, and evaluate the scientific scope of the conversion.",
+)
+
+summary_cols = st.columns(3, gap="medium")
+with summary_cols[0]:
+    info_card("Input", "An Excel workbook with time in column A and normalized R123 intensity in column B on the first sheet.")
+with summary_cols[1]:
+    info_card("Calculation", "A constrained nonlinear optimization is solved independently for every measured intensity value.")
+with summary_cols[2]:
+    info_card("Output", "The original time and intensity values plus calculated mitochondrial membrane potential in millivolts.")
+
+section_intro(
+    "Documentation sections",
+    "Open the tabs below for practical instructions and scientific context.",
+)
+
+input_tab, workflow_tab, validation_tab, science_tab, troubleshooting_tab = st.tabs(
+    ["Input & output", "Workflow", "Validation", "Scientific notes", "Troubleshooting"]
+)
+
+with input_tab:
+    st.markdown(
+        """
+        ### Required input format
+
+        - **File type:** Excel workbook (`.xlsx`)
+        - **Sheet used:** the **first sheet** in the workbook, by position
+        - **Columns used:** the **first two columns** only; additional columns are ignored
+        - **Column A:** Time, in **seconds**
+        - **Column B:** normalized R123 fluorescence intensity, dimensionless
+
+        Raw laboratory files may contain metadata or text rows before the numeric trace. The loader scans columns A and B and uses the first continuous block in which both values are numeric. You do not need to delete a short preamble manually.
+
+        ### Output columns
+
+        | Column | Description | Units |
+        |---|---|---|
+        | `Time` | Original time values from the uploaded file | seconds |
+        | `Intensity` | Original normalized R123 intensity | dimensionless |
+        | `Membrane_Potential_mV` | Calculated mitochondrial membrane potential | millivolts (mV) |
+
+        The downloadable Excel workbook also includes:
+
+        - **Original Input:** the extracted Time and Intensity data before analysis
+        - **Metadata:** input filename, source sheet, processing date/time, number of rows processed, and validation warnings
+        """
+    )
+
+with workflow_tab:
+    st.markdown(
+        """
+        ### Analysis workflow
+
+        1. Upload an `.xlsx` workbook on the **Analysis** page.
+        2. The app reads the first sheet and locates the continuous numeric Time/Intensity block in columns A and B.
+        3. Review the detected source sheet, row count, data preview, intensity range, and input figure.
+        4. Resolve blocking validation errors. Non-blocking warnings may be reviewed before proceeding.
+        5. Select **Run membrane-potential analysis**.
+        6. The application solves a separate constrained optimization problem for every intensity value.
+        7. Inspect the result summary, interactive ΔΨ figure, and complete results table.
+        8. Download a multi-sheet Excel workbook or a CSV table.
+
+        Larger files take proportionally longer because the solver runs independently for each data point. The progress bar reports the current point during calculation.
+        """
+    )
+
+with validation_tab:
+    st.markdown(
+        """
+        ### Blocking checks
+
+        The analysis does not run when the detected data contain:
+
+        - Missing or non-numeric values within the selected numeric block
+        - Infinite values
+        - Fewer than two data points
+        - Missing required `Time` or `Intensity` columns after extraction
+
+        ### Non-blocking checks
+
+        The application reports a warning, but still permits analysis, when it detects:
+
+        - Duplicated time values
+        - Time values that are not monotonically increasing
+
+        The validation layer does not silently delete, interpolate, smooth, reorder, or otherwise modify measurements. Correct the source workbook and upload it again when a blocking issue is reported.
+        """
+    )
+
+with science_tab:
+    st.markdown(
+        """
+        ### Model purpose
+
+        The converter estimates mitochondrial membrane potential, ΔΨ, from measured Rhodamine-123 fluorescence intensity. For each measured intensity value, the model solves a constrained nonlinear optimization problem for the dye concentration outside the mitochondria and the membrane potential that best reproduce the observation.
+
+        The Python implementation is based on the intensity model described by Huang et al., *Annals of Biomedical Engineering* (2007) and was translated from the original MATLAB scripts retained in the project reference folder.
+        """
+    )
+
+    with st.expander("Scientific implementation status", expanded=True):
+        st.markdown(
+            """
+            - The formulas, constants, initial guess, bounds, and per-sample optimization structure were translated from the MATLAB source.
+            - Function-level checks and automated tests confirm key implementation details and physically plausible output ranges.
+            - A formal, documented, point-by-point numeric comparison against MATLAB-generated output for the same full dataset has **not yet been completed**.
+            """
+        )
+
+    with st.expander("Important limitations"):
+        st.markdown(
+            """
+            - **First-sheet/first-two-column assumption:** data arranged elsewhere in a workbook are not used.
+            - **Independent time points:** the model does not impose smoothness or temporal dependence between consecutive measurements.
+            - **Heart-tissue-fit parameters:** the intensity constants (`k0`, `k1`, `k2`, `k3`) are heart-tissue fit parameters from Huang et al. Applying them to other tissues requires scientific justification.
+            - **Research status:** the tool is not validated for clinical decision-making.
+            """
+        )
+
+with troubleshooting_tab:
+    with st.expander("The app cannot find numeric Time/Intensity data", expanded=True):
+        st.markdown(
+            "Check that the first sheet contains numeric time and intensity values in columns A and B. The loader does not search later sheets or other column pairs."
+        )
+
+    with st.expander("The analysis appears slow"):
+        st.markdown(
+            "This is expected for larger datasets because each intensity value requires an independent optimization. Use the progress indicator to confirm that the calculation is advancing."
+        )
+
+    with st.expander("A missing or infinite value error appears"):
+        st.markdown(
+            "Open the source workbook and inspect the detected rows in columns A and B for blanks, text, formula errors such as `#DIV/0!`, or infinite values."
+        )
+
+    with st.expander("Results are pinned near a bound or look implausible"):
+        st.markdown(
+            "Review the corresponding intensity values in the source data. Repeated estimates near 0 or 250 mV may indicate that the optimizer cannot adequately fit those observations within the current model bounds."
+        )
+
+    with st.expander("The plotted trace does not match the intended experiment"):
+        st.markdown(
+            "Verify the source sheet name, detected row range, data-preview table, and input plot. The app always uses the first sheet and first two columns."
+        )
 
 st.markdown(
     """
-    ## Purpose
-
-    This tool converts measured Rhodamine-123 (R123) fluorescence intensity
-    into calculated mitochondrial membrane potential (ΔΨm, in mV). For each 
-    measured intensity value, the model solves a constrained nonlinear optimization 
-    problem for the dye concentration outside the mitochondria and the membrane 
-    potential that best reproduce that measurement.
-
-
-
-    ---
-
-    ## Required Input Format
-
-    - **File type:** Excel workbook (`.xlsx`)
-    - **Sheet used:** the **first sheet** in the workbook (by position),
-      regardless of its name
-    - **Columns used:** only the **first two columns** (A and B) of that
-      sheet - any additional columns are ignored
-    - **Column meaning:**
-        - Column A → **Time**, in **seconds**
-        - Column B → **R123 Intensity** (normalized, dimensionless -
-          typically in the range of roughly 0.5-1.1 for a healthy trace)
-
-    **A note on header rows:** raw data files from this lab typically have
-    a few rows of stray metadata and a text header (e.g., "X, Y, X, Y")
-    before the real numeric data begins. The app automatically detects
-    where the real numeric data starts and ends in columns A/B - you do
-    **not** need to manually delete these rows before uploading.
-
-    ---
-
-    ## Data Validation Rules
-
-    Before analysis can run, the app checks the uploaded data for:
-
-    - **Missing values** (blocking) - any blank or non-numeric cell in
-      the detected Time/Intensity range will prevent analysis from running.
-    - **Infinite values** (blocking) - same as above.
-    - **Fewer than 2 data points** (blocking).
-    - **Duplicated Time values** (warning only - analysis can still proceed).
-    - **Non-monotonic (out-of-order) Time values** (warning only - analysis
-      can still proceed).
-
-    The app never silently deletes, modifies, or excludes any data - if a
-    problem is found, it is reported to you directly so you can decide how
-    to proceed (e.g., by fixing the source file and re-uploading).
-
-    ---
-
-    ## Output Columns
-
-    After running the analysis, the results table and downloadable files
-    contain:
-
-    | Column | Description | Units |
-    |---|---|---|
-    | `Time` | Original time values from the uploaded file | seconds |
-    | `Intensity` | Original normalized R123 intensity from the uploaded file | dimensionless |
-    | `Membrane_Potential_mV` | Calculated mitochondrial membrane potential | millivolts (mV) |
-
-    The downloadable Excel workbook additionally includes:
-    - **Original Input** sheet - the raw Time/Intensity data as extracted
-      from your upload, before analysis.
-    - **Metadata** sheet - processing date/time, input filename, source
-      sheet used, number of rows processed, and any validation warnings.
-
-    ---
-
-    ## Analysis Workflow
-
-    1. Upload an `.xlsx` file on the **Analysis** page.
-    2. The app automatically detects and extracts the Time/Intensity data.
-    3. Validation results are shown (errors block analysis; warnings do not).
-    4. Review the data preview table and the initial intensity-vs-time plot.
-    5. Click **"Run Membrane-Potential Analysis"**. This runs a separate
-       optimization for every data point, so larger files take
-       proportionally longer (roughly 500 points may take up to a couple
-       of minutes).
-    6. Review the results table and the membrane-potential-vs-time plot.
-    7. Download results as Excel (`.xlsx`, multi-sheet) or CSV.
-
-    ---
-
-    ## Limitations
-
-    - **Scientific model verification:** the Python implementation has been
-      verified function-by-function against the original MATLAB source code
-      (identical formulas, constants, and bounds), and produces output in
-      the physically expected range (roughly 100-200 mV, consistent with
-      the original MATLAB script's own plotting range). However, a formal
-      point-by-point numeric comparison against actual MATLAB-generated
-      output for this dataset has not yet been performed and documented.
-    - **Sheet/column assumptions:** only the first sheet and first two
-      columns of the uploaded workbook are used. If your data is organized
-      differently, results will be incorrect - check the Data Preview
-      table carefully after upload.
-    - **Per-point optimization:** each data point is solved independently;
-      the model does not enforce any smoothness or relationship between
-      consecutive time points.
-    - **Heart-tissue-fit parameters:** the intensity-model constants
-      (`k0, k1, k2, k3`) are fit specifically for heart tissue per
-      Huang et al. 2007. Applying this tool to data from other tissue
-      types may not be scientifically appropriate.
-
-    ---
-
-    ## Troubleshooting
-
-    - **"Could not find any numeric Time/Intensity data"** - the app
-      couldn't locate two numeric columns in the first sheet. Check that
-      your file's first sheet has time and intensity values in columns A
-      and B somewhere in the sheet.
-    - **Analysis takes a long time / seems stuck** - this is expected for
-      larger files; watch the progress bar, which updates every 10 points.
-    - **Missing/infinite value errors** - open the source Excel file and
-      check the relevant rows in columns A/B for blank cells, text, or
-      formula errors (like `#DIV/0!`).
-    - **Results look physically implausible** (e.g., pinned at 0 or 250 mV
-      for many points) - this may indicate the optimizer is struggling to
-      fit that particular intensity value; consider double-checking the
-      corresponding raw intensity values in your source file.
-
-    ---
-
-    ## Example Usage
-
-    A typical file: an Excel workbook exported from your data-acquisition
-    software, with time (seconds) in column A and normalized R123 intensity
-    in column B, starting a few rows down after some header/metadata rows.
-    No preprocessing needed - just upload it directly on the Analysis page.
-    """
+    <div class="r123-note">
+        <strong>Research-use reminder:</strong> inspect the detected input and consider the documented tissue-specific assumptions before interpreting calculated membrane-potential values.
+    </div>
+    """,
+    unsafe_allow_html=True,
 )
+
+footer()
