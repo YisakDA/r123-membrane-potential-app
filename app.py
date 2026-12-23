@@ -1,6 +1,7 @@
 """Home page for the R123 Membrane Potential Converter."""
 
 from pathlib import Path
+from base64 import b64encode
 
 import streamlit as st
 
@@ -20,10 +21,10 @@ st.markdown(
     """
     <section class="r123-hero">
         <span class="r123-hero-kicker">Computational mitochondrial bioenergetics</span>
-        <h1>R123 fluorescence intensity to mitochondrial membrane potential</h1>
+        <h1>From R123 fluorescence intensity to mitochondrial membrane potential</h1>
         <p>
             Upload a time-series fluorescence trace, validate the input, and calculate
-            mitochondrial membrane potential (ΔΨ) with intensity model
+            mitochondrial membrane potential (ΔΨ) with the Huang et al. intensity model
             implemented as a constrained, per-sample optimization workflow.
         </p>
         <div class="r123-hero-meta">
@@ -45,18 +46,36 @@ with cta_right:
 
 section_intro(
     "How the conversion workflow is organized",
-    "The example below uses reference figures to show the visual flow from normalized R123 intensity to calculated membrane potential. These example figures are illustrative and are provided to help first-time users understand the workflow.",
+    "Both plots use the same reference recording. The R123 trace starts near 0 min. The ΔΨ plot shows the conversion from 2 min onward on a 100–200 mV scale.",
 )
 
+def show_example(path, alt):
+    # Embed small figures to avoid a second request to Streamlit's media endpoint.
+    try:
+        data = path.read_bytes()
+    except OSError:
+        st.warning(f"Cannot read assets/{path.name}")
+        return
+    if not data.startswith(b"\x89PNG\r\n\x1a\n"):
+        st.warning(f"Please supply a PNG for {path.name}")
+        return
+    encoded = b64encode(data).decode("ascii")
+    st.markdown(
+        f'<img alt="{alt}" style="display:block;width:100%;height:auto" '
+        f'src="data:image/png;base64,{encoded}">',
+        unsafe_allow_html=True,
+    )
+
+
 assets_dir = Path(__file__).resolve().parent / "assets"
-input_example_path = assets_dir / "sample_r123_input.jpg"
-output_example_path = assets_dir / "sample_delta_psi_output.jpg"
+input_example_path = assets_dir / "sample_r123_input.png"
+output_example_path = assets_dir / "sample_delta_psi_output.png"
 
 input_col, process_col, output_col = st.columns([1.35, 0.72, 1.35], gap="medium")
 
 with input_col:
     with st.container(border=True):
-        st.image(str(input_example_path), use_container_width=True)
+        show_example(input_example_path, "Normalized R123 intensity over time")
         st.caption("Example normalized R123 fluorescence intensity trace")
 
 with process_col:
@@ -75,7 +94,7 @@ with process_col:
 
 with output_col:
     with st.container(border=True):
-        st.image(str(output_example_path), use_container_width=True)
+        show_example(output_example_path, "Calculated ΔΨ in millivolts over time")
         st.caption("Example calculated membrane potential trace, ΔΨ")
 
 st.markdown(

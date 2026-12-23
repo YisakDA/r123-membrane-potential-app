@@ -3,7 +3,7 @@
 from io import BytesIO
 import hashlib
 
-import pandas as pd
+from pathlib import Path
 import streamlit as st
 
 from src.data_loader import load_time_intensity_data
@@ -56,37 +56,38 @@ st.markdown(
     unsafe_allow_html=True,
 )
 
-# Provide a small, clearly labeled example file for first-time users.
-example_df = pd.DataFrame(
-    {
-        "Time": [0, 10, 20, 30, 40, 50],
-        "Intensity": [0.96, 0.95, 0.92, 0.89, 0.91, 0.94],
-    }
-)
-example_buffer = BytesIO()
-with pd.ExcelWriter(example_buffer, engine="openpyxl") as writer:
-    example_df.to_excel(writer, sheet_name="Example Input", index=False)
-example_bytes = example_buffer.getvalue()
+sample_path = Path(__file__).resolve().parents[1] / "assets" / "Sample_Data.xlsx"
+try:
+    example_bytes = sample_path.read_bytes()
+except OSError:
+    example_bytes = None
 
 upload_col, example_col = st.columns([3.25, 1], gap="medium")
+with example_col:
+    with st.container(border=True):
+        if example_bytes:
+            st.download_button(
+                "Download sample data",
+                data=example_bytes,
+                file_name=sample_path.name,
+                mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+                use_container_width=True,
+            )
+            use_sample = st.checkbox("Try sample data")
+        else:
+            use_sample = False
+            st.caption("Sample unavailable. You can still upload your own workbook.")
 with upload_col:
     uploaded_file = st.file_uploader(
         "Upload an R123 Excel workbook",
-        type=["xlsx"],
+        type=["xlsx"], disabled=use_sample,
         help="The first sheet and first two columns are used. The app automatically locates the numeric data block.",
         label_visibility="visible",
     )
-with example_col:
-    with st.container(border=True):
-        st.markdown("**Need a format example?**")
-        st.caption("Download a six-row demonstration workbook with the expected columns.")
-        st.download_button(
-            "Download example input",
-            data=example_bytes,
-            file_name="r123_example_input.xlsx",
-            mime="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
-            use_container_width=True,
-        )
+if use_sample:
+    uploaded_file = BytesIO(example_bytes)
+    uploaded_file.name = sample_path.name
+    st.info("Using Sample_Data.xlsx. Clear Try sample data to use your own workbook.")
 
 if uploaded_file is None:
     st.info("Upload an Excel workbook above to begin the analysis workflow.", icon="ℹ️")
